@@ -2,9 +2,11 @@ import random
 import time
 
 import anthropic
+import httpx2
 import openai
 
-from src.providers.parser import parse_anthropic, parse_openai
+from src.providers.local import LOCAL_HOST, check_loaded
+from src.providers.parser import parse_anthropic, parse_local, parse_openai
 
 MAX_ATTEMPTS = 3
 BASE_DELAY_SECONDS = 1.0
@@ -16,7 +18,8 @@ API_ERRORS = (anthropic.APIError, openai.APIError)
 
 QUOTA_MARKERS = ("insufficient_quota", "exceeded your current quota", "credit balance")
 
-PARSERS = {"anthropic": parse_anthropic, "openai": parse_openai}
+PARSERS = {"anthropic": parse_anthropic, "openai": parse_openai, "local": parse_local}
+LOCAL_TIMEOUT_SECONDS = 600  # one home GPU can need minutes for a 4096-token reply
 
 
 def make_client(provider, timeout=120):
@@ -24,6 +27,17 @@ def make_client(provider, timeout=120):
         return anthropic.Anthropic(max_retries=0, timeout=timeout)
     if provider == "openai":
         return openai.OpenAI(max_retries=0, timeout=timeout)
+    if provider == "local":
+        # llama-server listens on IPv4 only. On Windows "localhost" tries IPv6 first and loses 2 s per
+        # new connection, which would land in the latency. Binding to 0.0.0.0 makes it IPv4 only.
+        transport = httpx2.HTTPTransport(local_address="0.0.0.0")
+        return openai.OpenAI(
+            base_url=f"{LOCAL_HOST}/v1",
+            api_key="local",  # never send the real OpenAI key here
+            max_retries=0,
+            timeout=LOCAL_TIMEOUT_SECONDS,
+            http_client=httpx2.Client(transport=transport),
+        )
     raise ValueError(f"unknown provider {provider!r}")
 
 
@@ -54,7 +68,19 @@ def _send_openai(client, model, prompt, settings):
     return client.responses.create(**kwargs).model_dump(mode="json")
 
 
-SENDERS = {"anthropic": _send_anthropic, "openai": _send_openai}
+def _send_local(client, model, prompt, settings):
+    check_loaded(client, model)  # every attempt: the server can be swapped mid-run
+    return client.chat.completions.create(
+        model=model,
+        messages=[{"role": "user", "content": prompt}],
+        max_tokens=settings["max_tokens"],
+        temperature=settings["temperature"],
+        seed=settings["seed"],
+        extra_body={"chat_template_kwargs": settings["chat_template_kwargs"]},
+    ).model_dump(mode="json")
+
+
+SENDERS = {"anthropic": _send_anthropic, "openai": _send_openai, "local": _send_local}
 
 
 def error_kind(error):
@@ -121,6 +147,7 @@ def call_model(
         "reasoning_tokens": None,
         "finish_reason": None,
         "request_id": None,
+        "fingerprint": None,
         "http_status": None,
         "error": None,
         "latency": None,
@@ -130,7 +157,7 @@ def call_model(
 
     send = SENDERS[
         provider
-    ]  # chose the request creator func with provider = "anthropic" or "openai"
+    ]  # chose the request creator func with provider = "anthropic", "openai" or "local"
 
     for attempt in range(1, max_attempts + 1):
         result["attempts"] = attempt

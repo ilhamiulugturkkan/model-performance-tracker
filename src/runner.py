@@ -20,7 +20,8 @@ from datetime import UTC, datetime
 from src.alerts import send_telegram
 from src.db.connection import DB_PATH, connect
 from src.providers.clients import call_model, make_client
-from src.providers.models import MODELS, parameters_record
+from src.providers.local import server_record, with_seed
+from src.providers.models import DEFAULT_MODELS, MODELS, parameters_record
 from src.scorer import get_scorer
 
 NOTIFIERS = {
@@ -60,6 +61,14 @@ def start_run(conn, config):
     return cursor.lastrowid
 
 
+def local_records(model_keys, client=None):
+    """{model key: what is being served} for the local models. Stops if the server has another one."""
+    keys = [key for key in model_keys if MODELS[key]["provider"] == "local"]
+    if keys and client is None:
+        client = make_client("local")
+    return {key: server_record(client, MODELS[key]) for key in keys}
+
+
 def select_probes(conn, category=None, split=None, per_category=None):
     rows = conn.execute(
         "SELECT probe_id, slug, category, body FROM probes "
@@ -92,8 +101,9 @@ def _save_call(conn, run_id, probe_id, prompt, config, repeat, started, result):
         """
         INSERT INTO calls (run_id, probe_id, provider, request_string, received_string, parameters, raw_prompt,
                            raw_response, raw_output, input_tokens, output_tokens, latency, http_status, error,
-                           time_stamp, repeat_no, attempts, finish_reason, reasoning_tokens, request_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                           time_stamp, repeat_no, attempts, finish_reason, reasoning_tokens, request_id,
+                           fingerprint, cost)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT (run_id, probe_id, provider, request_string, repeat_no) DO UPDATE SET
             received_string = excluded.received_string, parameters = excluded.parameters,
             raw_prompt = excluded.raw_prompt, raw_response = excluded.raw_response,
@@ -101,7 +111,8 @@ def _save_call(conn, run_id, probe_id, prompt, config, repeat, started, result):
             output_tokens = excluded.output_tokens, latency = excluded.latency,
             http_status = excluded.http_status, error = excluded.error, time_stamp = excluded.time_stamp,
             attempts = excluded.attempts, finish_reason = excluded.finish_reason,
-            reasoning_tokens = excluded.reasoning_tokens, request_id = excluded.request_id
+            reasoning_tokens = excluded.reasoning_tokens, request_id = excluded.request_id,
+            fingerprint = excluded.fingerprint
         WHERE calls.error IS NOT NULL
         """,
         (
@@ -109,7 +120,8 @@ def _save_call(conn, run_id, probe_id, prompt, config, repeat, started, result):
             json.dumps(parameters_record(config)), prompt, result["raw_response"], result["text"],
             result["input_tokens"], result["output_tokens"], result["latency"], result["http_status"],
             result["error"], started, repeat, result["attempts"], result["finish_reason"],
-            result["reasoning_tokens"], result["request_id"],
+            result["reasoning_tokens"], result["request_id"], result["fingerprint"],
+            0 if config["provider"] == "local" else None,  # API costs are computed later
         ),
     )  # fmt: skip
     conn.commit()
@@ -166,6 +178,8 @@ def collect(
                     continue
                 if provider not in clients:
                     clients[provider] = make_client(provider)
+                if provider == "local":
+                    config = with_seed(MODELS[key], run_id, probe_id, repeat)
                 started = utc_now()
                 result = caller(
                     clients[provider],
@@ -210,9 +224,9 @@ def collect(
 
 def is_truncated(finish_reason):
     """The reply was cut off by the token limit. That is our limit's fault, not a wrong answer."""
-    return finish_reason == "max_tokens" or (finish_reason or "").startswith(
-        "incomplete"
-    )
+    return finish_reason in ("max_tokens", "length") or (
+        finish_reason or ""
+    ).startswith("incomplete")
 
 
 def score(conn, run_id=None, rescore=False, get_scorer_fn=get_scorer, notify=print):
@@ -338,7 +352,11 @@ def build_parser():
     parser.add_argument("command", choices=["run", "resume", "score", "report"])
     parser.add_argument("--db", default=str(DB_PATH))
     parser.add_argument(
-        "--models", nargs="+", choices=sorted(MODELS), default=sorted(MODELS)
+        "--models",
+        nargs="+",
+        choices=sorted(MODELS),
+        default=DEFAULT_MODELS,
+        help="default: every API model. Local models run only when named here",
     )
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--category")
@@ -373,6 +391,8 @@ def _main():
         # a new run gets its own id; its config says which models, how many repeats, which probes
         config = {"models": args.models, "repeats": args.repeats, "category": args.category,
                   "split": args.split, "per_category": args.per_category}  # fmt: skip
+        if served := local_records(args.models):  # before the run exists
+            config["local"] = served
         run_id = start_run(conn, config)
         print(f"run {run_id}")
     elif args.command == "resume":
@@ -382,6 +402,7 @@ def _main():
                 "SELECT config FROM runs WHERE run_id = ?", (args.run_id,)
             ).fetchone()[0]
         )
+        local_records(config["models"])  # a resumed run needs the same server
         run_id = args.run_id
     else:
         run_id = args.run_id

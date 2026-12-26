@@ -44,6 +44,7 @@ def result(text="4", **over):
         "provider": "anthropic", "requested_model": "claude-haiku-5-5", "returned_model": "claude-haiku-5-5",
         "text": text, "input_tokens": 20, "output_tokens": 3, "reasoning_tokens": 0, "finish_reason": "end_turn",
         "request_id": "req_1", "http_status": 200, "error": None, "latency": 0.5, "attempts": 1,
+        "fingerprint": None,
         "raw_response": '{"x":1}',
     }  # fmt: skip
     return {**base, **over}

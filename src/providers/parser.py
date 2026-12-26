@@ -74,6 +74,24 @@ def parse_anthropic(raw):
     }
 
 
+def parse_local(raw):
+    """A chat completion from llama-server. Any thinking stays visible in raw_response."""
+    choice = (raw.get("choices") or [{}])[0]
+    return {
+        "text": _dig(choice, "message", "content"),
+        "input_tokens": _dig(raw, "usage", "prompt_tokens"),
+        "output_tokens": _dig(raw, "usage", "completion_tokens"),
+        "reasoning_tokens": _dig(
+            raw, "usage", "completion_tokens_details", "reasoning_tokens"
+        ),
+        "finish_reason": choice.get("finish_reason"),
+        "returned_model": raw.get("model"),
+        "request_id": raw.get("id"),
+        "fingerprint": raw.get("system_fingerprint"),
+        "raw_response": _as_json(raw),
+    }
+
+
 def parse_openai(raw):
     # The text lives in "message" items, in parts of type "output_text".
     # Other items (for example "reasoning") come first or not at all, so never use a position.

@@ -125,3 +125,8 @@ Persistent shifts smaller than the 4-run detection limit may go unalarmed until 
 
 ### D26 SLOT RESULTS ARE SECONDARY
 The night and day latency results add up to 50 more tests, and their limits rest on 6 real windows each. A slot alarm is a lead to inspect, not an alert, until the many-tests control exists.
+
+
+### D27 GEMMA SETUP
+
+Gemma 4 runs with thinking off, temperature 1.0, max_tokens 4096, and a unique logged seed per call. At temperature 0 it returned identical replies in our test, which leaves no noise to calibrate on. Its noise comes from sampling, so its limits apply only to Gemma.
