@@ -273,16 +273,24 @@ def detect_windows(
     return result("alarm" if beyond else "ok", reason, statistic)
 
 
-def detect(model, category, reference_runs, current_runs, conn=None, thresholds=None):
+def detect(
+    model,
+    category,
+    reference_runs,
+    current_runs,
+    conn=None,
+    thresholds=None,
+    split="scheduled",
+):
     """Load both windows from the database and run detect_windows on them."""
     return detect_windows(
         model,
         category,
-        load_window(model, category, reference_runs, conn),
-        load_window(model, category, current_runs, conn),
+        load_window(model, category, reference_runs, conn, split),
+        load_window(model, category, current_runs, conn, split),
         len(reference_runs),
         len(current_runs),
-        thresholds if thresholds is not None else load_thresholds(),
+        thresholds if thresholds is not None else load_thresholds(split=split),
         provider=model_provider(model, conn) or "unknown",
         window_runs=current_runs,
     )

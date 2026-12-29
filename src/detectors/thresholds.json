@@ -1510,5 +1510,139 @@
       "ggml-org/gemma-4-E4B-it-GGUF:Q4_0|all": 89.2538
     },
     "latency": "not calibrated"
+  },
+  "heldout": {
+    "generated": "2026-12-29T19:54:00Z",
+    "commit": "daf1438-dirty",
+    "burst_db": "mpt_gemma_heldout.db",
+    "burst_runs": {
+      "ggml-org/gemma-4-E4B-it-GGUF:Q4_0": [
+        1
+      ],
+      "ggml-org/gemma-4-12B-it-GGUF:Q4_0": [
+        2
+      ]
+    },
+    "method": "held-out probes only: 99.8th percentile of the no-change effects between two windows of 10 repeats per probe, drawn without replacement from one burst of 20 repeats, scaled from 10 to 12 repeats by sqrt(10/12)",
+    "n_splits": 20000,
+    "unusable_length": {
+      "ggml-org/gemma-4-E4B-it-GGUF:Q4_0|math": 84.2639,
+      "ggml-org/gemma-4-E4B-it-GGUF:Q4_0|all": 30.0766
+    },
+    "approximate": [],
+    "thresholds": {
+      "ggml-org/gemma-4-E4B-it-GGUF:Q4_0|coding": 10.9545,
+      "ggml-org/gemma-4-E4B-it-GGUF:Q4_0|instructions": 5.4791,
+      "ggml-org/gemma-4-E4B-it-GGUF:Q4_0|math": 2.246,
+      "ggml-org/gemma-4-E4B-it-GGUF:Q4_0|structured": 5.0208,
+      "ggml-org/gemma-4-E4B-it-GGUF:Q4_0|all": 2.812,
+      "ggml-org/gemma-4-12B-it-GGUF:Q4_0|coding": 7.3917,
+      "ggml-org/gemma-4-12B-it-GGUF:Q4_0|instructions": 8.3028,
+      "ggml-org/gemma-4-12B-it-GGUF:Q4_0|math": 2.2822,
+      "ggml-org/gemma-4-12B-it-GGUF:Q4_0|structured": 6.0351,
+      "ggml-org/gemma-4-12B-it-GGUF:Q4_0|all": 2.7391
+    },
+    "length": {
+      "approximate": [],
+      "thresholds": {
+        "ggml-org/gemma-4-E4B-it-GGUF:Q4_0|coding": 16.2145,
+        "ggml-org/gemma-4-E4B-it-GGUF:Q4_0|instructions": 5.2841,
+        "ggml-org/gemma-4-E4B-it-GGUF:Q4_0|structured": 5.4238,
+        "ggml-org/gemma-4-12B-it-GGUF:Q4_0|coding": 17.9364,
+        "ggml-org/gemma-4-12B-it-GGUF:Q4_0|instructions": 27.7484,
+        "ggml-org/gemma-4-12B-it-GGUF:Q4_0|math": 8.5267,
+        "ggml-org/gemma-4-12B-it-GGUF:Q4_0|structured": 8.4953,
+        "ggml-org/gemma-4-12B-it-GGUF:Q4_0|all": 8.4663
+      }
+    },
+    "text": {
+      "thresholds": {
+        "ggml-org/gemma-4-E4B-it-GGUF:Q4_0|coding": {
+          "lines": 10.2922,
+          "markdown": 0.270481,
+          "digit_share": 0.00324165,
+          "word_len": 0.103716,
+          "short_start": null,
+          "distinct": 0.0182767
+        },
+        "ggml-org/gemma-4-E4B-it-GGUF:Q4_0|instructions": {
+          "lines": 0.310378,
+          "markdown": null,
+          "digit_share": 0.00165623,
+          "word_len": 0.309046,
+          "short_start": 0.105301,
+          "distinct": 0.0276467
+        },
+        "ggml-org/gemma-4-E4B-it-GGUF:Q4_0|math": {
+          "lines": 4.34023,
+          "markdown": 1.3398,
+          "digit_share": 0.06003,
+          "word_len": 0.139079,
+          "short_start": 0.0864984,
+          "distinct": 0.0486534
+        },
+        "ggml-org/gemma-4-E4B-it-GGUF:Q4_0|structured": {
+          "lines": 3.3302,
+          "markdown": 0.24837,
+          "digit_share": 0.00451756,
+          "word_len": 0.0267011,
+          "short_start": 0.118673,
+          "distinct": 0.0102886
+        },
+        "ggml-org/gemma-4-E4B-it-GGUF:Q4_0|all": {
+          "lines": 2.80952,
+          "markdown": 0.508695,
+          "digit_share": 0.0227441,
+          "word_len": 0.0890423,
+          "short_start": 0.0468813,
+          "distinct": 0.0200628
+        },
+        "ggml-org/gemma-4-12B-it-GGUF:Q4_0|coding": {
+          "lines": 11.4902,
+          "markdown": 0.26277,
+          "digit_share": 0.00179265,
+          "word_len": 0.112346,
+          "short_start": null,
+          "distinct": 0.0170961
+        },
+        "ggml-org/gemma-4-12B-it-GGUF:Q4_0|instructions": {
+          "lines": 5.47399,
+          "markdown": 1.82796,
+          "digit_share": 0.00255547,
+          "word_len": 1.41831,
+          "short_start": 0.0820455,
+          "distinct": 0.0611716
+        },
+        "ggml-org/gemma-4-12B-it-GGUF:Q4_0|math": {
+          "lines": 0.81905,
+          "markdown": 0.543702,
+          "digit_share": 0.0172136,
+          "word_len": 0.0542018,
+          "short_start": 0.0181039,
+          "distinct": 0.0094431
+        },
+        "ggml-org/gemma-4-12B-it-GGUF:Q4_0|structured": {
+          "lines": 4.2018,
+          "markdown": 0.916424,
+          "digit_share": 0.00232284,
+          "word_len": 0.0327769,
+          "short_start": 0.0587241,
+          "distinct": 0.00952467
+        },
+        "ggml-org/gemma-4-12B-it-GGUF:Q4_0|all": {
+          "lines": 2.85037,
+          "markdown": 0.491861,
+          "digit_share": 0.00678456,
+          "word_len": 0.307383,
+          "short_start": 0.0225265,
+          "distinct": 0.014292
+        }
+      },
+      "approximate": []
+    },
+    "latency": {
+      "approximate": [],
+      "thresholds": {}
+    }
   }
 }

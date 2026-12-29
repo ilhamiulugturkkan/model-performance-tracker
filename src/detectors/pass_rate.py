@@ -3,7 +3,7 @@ import math
 import random
 from pathlib import Path
 
-from .data import load_window, model_provider
+from .data import SPLITS, load_window, model_provider
 from .result import AlertContext, DetectorResult
 
 THRESHOLDS_PATH = Path(__file__).with_name("thresholds.json")
@@ -152,10 +152,16 @@ def bootstrap_ci(reference_window, current_window, n_boot=2000, seed=0):
     return _percentile(diffs, 2.5), _percentile(diffs, 97.5)
 
 
-def load_thresholds(path=THRESHOLDS_PATH):
-    # get thresholds as a dict.
+def load_thresholds(path=THRESHOLDS_PATH, split="scheduled"):
+    """The limits as a dict: the top level for the scheduled probes, "heldout" for the held-out ones.
+
+    Limits only fit the probes they were measured on, so there is no fallback between the two.
+    """
+    if split not in SPLITS:
+        raise ValueError(f"split must be one of {SPLITS}, got {split!r}")
     with open(path, encoding="utf-8") as f:
-        return json.load(f)
+        data = json.load(f)
+    return data if split == "scheduled" else data["heldout"]
 
 
 def scaled_threshold(threshold12, n_ref_runs, n_cur_runs):
@@ -260,16 +266,17 @@ def detect(
     thresholds=None,
     n_perm=10000,
     n_boot=2000,
+    split="scheduled",
 ):
     """Load both windows from the database and run detect_windows on them."""
     return detect_windows(
         model,
         category,
-        load_window(model, category, reference_runs, conn),
-        load_window(model, category, current_runs, conn),
+        load_window(model, category, reference_runs, conn, split),
+        load_window(model, category, current_runs, conn, split),
         len(reference_runs),
         len(current_runs),
-        thresholds if thresholds is not None else load_thresholds(),
+        thresholds if thresholds is not None else load_thresholds(split=split),
         provider=model_provider(model, conn) or "unknown",
         window_runs=current_runs,
         n_perm=n_perm,

@@ -184,7 +184,7 @@ def test_write_leaves_pass_rate_part_byte_for_byte_unchanged(tmp_path):
         write_length_section(section, path)
         text = path.read_text(encoding="utf-8")
         assert text.startswith(prefix + ',\n  "length": {')
-        assert text.count('"length"') == 1  # replaced, not duplicated
+        assert text.count('\n  "length": {') == 1  # replaced, not duplicated
         data = json.loads(text)
         assert data["length"] == section
         assert {k: v for k, v in data.items() if k != "length"} == json.loads(original)

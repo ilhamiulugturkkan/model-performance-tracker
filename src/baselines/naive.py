@@ -80,13 +80,14 @@ def detect_naive_runs(
     drop_points,
     drops_only=False,
     conn=None,
+    split="scheduled",
 ):
     """Load both windows from the database by run ids and run detect_naive on them."""
     return detect_naive(
         model,
         category,
-        load_window(model, category, reference_runs, conn),
-        load_window(model, category, current_runs, conn),
+        load_window(model, category, reference_runs, conn, split),
+        load_window(model, category, current_runs, conn, split),
         drop_points,
         drops_only,
         provider=model_provider(model, conn) or "unknown",

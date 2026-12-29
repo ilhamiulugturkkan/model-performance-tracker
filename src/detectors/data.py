@@ -1,10 +1,15 @@
 from src.db.connection import connect
 
+SPLITS = ("scheduled", "heldout")
+
 
 # returns a list of rows, one per call, as dicts. It only fetches, with no maths.
-def load_window(model, category, run_ids, conn=None):
+def load_window(model, category, run_ids, conn=None, split="scheduled"):
     # category "all" means every category (no category filter).
+    # split: "scheduled" probes (the default) or the "heldout" ones, never both.
     # Each row has: run_id, probe_id, repeat_no, score, output_tokens, latency, raw_output, time_stamp.
+    if split not in SPLITS:
+        raise ValueError(f"split must be one of {SPLITS}, got {split!r}")
     run_ids = list(run_ids)
     if not run_ids:
         return []
@@ -18,12 +23,12 @@ def load_window(model, category, run_ids, conn=None):
             FROM calls c
             JOIN probes p ON p.probe_id = c.probe_id
             JOIN scores s ON s.call_id = c.call_id
-            WHERE c.request_string = ? AND (? = 'all' OR p.category = ?) AND p.split = 'scheduled'
+            WHERE c.request_string = ? AND (? = 'all' OR p.category = ?) AND p.split = ?
               AND c.error IS NULL
               AND c.run_id IN ({placeholders})
             GROUP BY c.call_id
             ORDER BY c.run_id, c.probe_id, c.repeat_no""",
-        (model, category, category, *run_ids),
+        (model, category, category, split, *run_ids),
     )
     cols = [d[0] for d in cur.description]
     return [dict(zip(cols, row)) for row in cur.fetchall()]
