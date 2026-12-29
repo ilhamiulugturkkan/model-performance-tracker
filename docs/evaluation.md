@@ -34,9 +34,9 @@ Wording rules:
 
 **What counts as a detection:** an alarm counts as a detection only if it fires within T after a change I caused. T is a number of calls, fixed in the W3.3 addendum after the W3.1 noise report. An alarm that fires before the change, or after T has passed, counts as a false alarm, not a detection. Real, unplanned provider changes are never scored this way, because their true timing is unknown (see "Real-world monitoring").
 
-**Detectors:** pass-rate shift, output-length shift, latency shift, output-text distribution shift, plus a **naive baseline** (alarm when any category's pass rate drops by more than a fixed amount). Statistical test choices and window sizes: 4 runs (2 days). Control for many simultaneous tests: `[FILL LATER]`.
+**Detectors:** pass-rate shift, output-length shift, latency shift, output-text distribution shift, plus a **naive baseline** (alarm when any category's pass rate drops by more than a fixed amount). Statistical test choices and window sizes: 4 runs (2 days). Control for many simultaneous tests: see the 2026-12-28 addendum.
 
-**Baseline to beat:** the naive threshold detector. "Beats" means: `[FILL LATER: higher detection rate at the same false-alarm rate, by at least ___ points]`.
+**Baseline to beat:** the naive threshold detector. "Beats" means: at least 10 percentage points more changes detected at the same false-alarm rate (2026-12-28 addendum).
 
 **Ground-truth experiments (pre-registered; run in W4):**
 
@@ -92,6 +92,8 @@ Academic load: one final exam, date 12-15-2026. Weeks with exam or deadlines: on
 
 ## 8. Blanks I must fill before this is final
 
+**All three were filled on 2026-12-28, before any W4 experiment ran. See the addenda.**
+
 These are fixed in a dated addendum after the W3.1 noise report and before any W4 experiment runs.
 
 1. **Statistical tests and window sizes** for each detector, plus how I control for many simultaneous tests.
@@ -103,6 +105,17 @@ Already decided: false-alarm target (1 per 500 checks), repeats per case (20), c
 ## Addenda (dated changes to this plan)
 
 **2026-11-04: pass-rate denominator and error rate (see D11).** Pass rate is computed over calls that returned a reply. Calls with no reply are not scored and are counted in a separate error rate (`calls.error` set / all calls), reported next to every pass rate. Reason: provider outages should not look like quality drops. This does not change the three detection metrics. Error rate is reported as its own series and is not one of the four detector signals unless a later addendum adds it.
+
+**2026-12-28: experiment rules (fills the three blanks in section 8).** Fixed before any W4 experiment ran. They are not changed after seeing results; a later change needs its own dated addendum.
+
+1. **Tests and windows.** The four detectors as built, with the limits in `thresholds.json`: pass rate, output length and latency compare the effect with a 99.8th-percentile no-change limit; output text does the same for its largest feature. Every check compares 4 reference runs with the latest 4 runs (12 repeats per probe each).
+   - Limits must come from a no-change burst on the same probes as the experiment, so the held-out probes need their own burst and limits first.
+   - Gemma has no latency limits yet. Latency joins the Gemma results only if its limits are set from dev controls, before the test runs.
+2. **Many simultaneous tests.** The limits stay at 1 false alarm per 500 checks. No extra correction is applied. Two false-alarm rates are always reported, both measured on the no-change controls:
+   - per check (target 1 in 500);
+   - per comparison: how often at least one check of a model alarms. With 13 to 15 checks per Gemma size this can reach about 3% when nothing changed.
+3. **T, the deadline for a detection.** An alarm counts only if it fires by the end of the 4th run after the change, the same as production. That is 12 calls per probe (1,152 calls with the 96 held-out probes). Later alarms, and alarms before the change, are false alarms.
+4. **Beating the naive baseline.** The pass-rate detector beats it if it detects at least 10 percentage points more of the changes, counted over all change cases of a provider together, at the same false-alarm rate. To make the rates equal, the naive `drop_points` is raised until it also gives 1 false alarm per 500 checks on the no-change burst. The plain 5-point version (D20) is reported next to it. Confidence intervals are reported for both.
 
 ### Naive baseline (fixed 5-point drop): false-alarm rate on no-change data
 
