@@ -24,3 +24,11 @@
 **MDS:** a property of that threshold. It tells you how large a real drop must be for the threshold to catch it 80% of the time.
 
 **r = 12 × (MDS12 / d)²** d is the wanted drop rate and r is the needed repeats to detect that drop rate. More repeats reduces the noise. Smaller d values needs more repeats. (In our system days = ceil(r/3)/2 )
+
+
+# Recalibrating the API models (Gemma limits)
+
+- `thresholds.json` holds the Claude and GPT limits and the Gemma limits side by side. Gemma's come from `python -m experiments.calibrate_gemma`, from its own bursts.
+- The API scripts (`noise_report`, `calibrate_length`, `calibrate_text`, `calibrate_latency`) rewrite their whole section, which used to delete the Gemma entries. They now keep them (`keep_gemma` in `calibrate_length.py`), so the order no longer matters.
+- **Rule:** a new script that writes `thresholds.json` must use `keep_gemma` too. If not, run `calibrate_gemma` last.
+- `tests/test_calibrate_gemma.py` fails if Gemma entries go missing. If it fails, run `calibrate_gemma` before committing.
