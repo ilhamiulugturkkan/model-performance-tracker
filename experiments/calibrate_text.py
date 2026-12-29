@@ -33,6 +33,7 @@ from experiments.calibrate_length import (
     THRESHOLDS_PATH,
     _git_commit,
     burst_rows,
+    keep_gemma,
     split_burst,
 )
 from src.detectors.output_dist import FEATURES, compare_window_features
@@ -144,7 +145,7 @@ def write_text_section(section, path=THRESHOLDS_PATH):
     data = json.loads(raw)
     if json.dumps(data, indent=2) + "\n" != raw:
         raise ValueError(f"{path} is not in canonical format; refusing to rewrite it")
-    data["text"] = section
+    data["text"] = keep_gemma(section, data.get("text", {}))
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 

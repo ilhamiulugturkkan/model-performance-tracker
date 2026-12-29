@@ -40,6 +40,7 @@ MODELS = [
     "gpt-6-sol",
     "gpt-6.1-terra",
 ]
+GEMMA_PREFIX = "ggml-org/gemma-4"
 CATEGORIES = ["coding", "instructions", "math", "structured", "all"]
 
 
@@ -164,6 +165,26 @@ def _round_or_none(value):
     return None if value is None else round(value, 4)
 
 
+def keep_gemma(new, old):
+    """`new` plus the Gemma entries of `old`, so recalibrating the API models cannot delete them.
+
+    Gemma has its own bursts and script (experiments.calibrate_gemma). Entries already in `new` win.
+    """
+    kept = {
+        key: value
+        for key, value in old.get("thresholds", {}).items()
+        if key.startswith(GEMMA_PREFIX) and key not in new.get("thresholds", {})
+    }
+    if not kept:
+        return new
+    rough = [key for key in old.get("approximate", []) if key in kept]
+    return {
+        **new,
+        "approximate": [*new.get("approximate", []), *rough],
+        "thresholds": {**new["thresholds"], **kept},
+    }
+
+
 def write_length_section(section, path=THRESHOLDS_PATH):
     """Set the "length" key of the thresholds file, leaving every other key's text untouched.
 
@@ -176,6 +197,7 @@ def write_length_section(section, path=THRESHOLDS_PATH):
     data = json.loads(raw)
     if json.dumps(data, indent=2) + "\n" != raw:
         raise ValueError(f"{path} is not in canonical format; refusing to rewrite it")
+    section = keep_gemma(section, data.get("length", {}))
     data["length"] = section  # replaces in place, or appends as the last key
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 

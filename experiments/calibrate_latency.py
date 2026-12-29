@@ -31,6 +31,7 @@ from experiments.calibrate_length import (
     _git_commit,
     _round_or_none,
     burst_rows,
+    keep_gemma,
     length_threshold,  # 99.8th percentile of |effect| x sqrt(10/12); None if all effects are 0
     split_burst,
 )
@@ -160,7 +161,7 @@ def write_latency_section(section, path=THRESHOLDS_PATH):
     data = json.loads(raw)
     if json.dumps(data, indent=2) + "\n" != raw:
         raise ValueError(f"{path} is not in canonical format; refusing to rewrite it")
-    data["latency"] = section
+    data["latency"] = keep_gemma(section, data.get("latency", {}))
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 

@@ -17,6 +17,7 @@ from itertools import combinations
 from pathlib import Path
 from statistics import mean, median, stdev, variance
 
+from experiments.calibrate_length import keep_gemma
 from src.db.connection import connect
 
 BURST_DB, REAL_DB, OUT = "mpt_burst.db", "mpt.db", Path("docs")
@@ -543,5 +544,8 @@ thresholds = {
     },
 }
 THRESHOLDS_OUT = Path("src/detectors/thresholds.json")
+# Only the pass-rate part is new. The Gemma limits and the other detectors' sections stay.
+old = json.loads(THRESHOLDS_OUT.read_text(encoding="utf-8"))
+thresholds = {**old, **keep_gemma(thresholds, old)}
 THRESHOLDS_OUT.write_text(json.dumps(thresholds, indent=2) + "\n", encoding="utf-8")
 print(f"wrote {THRESHOLDS_OUT}", file=sys.stderr)
