@@ -130,3 +130,26 @@ The night and day latency results add up to 50 more tests, and their limits rest
 ### D27 GEMMA SETUP
 
 Gemma 4 runs with thinking off, temperature 1.0, max_tokens 4096, and a unique logged seed per call. At temperature 0 it returned identical replies in our test, which leaves no noise to calibrate on. Its noise comes from sampling, so its limits apply only to Gemma.
+
+### D28 GGUF FILES FROM GGML-ORG (exception to D6)
+
+D6 says to download Gemma 4 only from Google's official collections. The validation bench uses the `ggml-org` GGUF versions instead, because llama.cpp needs that format and `ggml-org` maintains llama.cpp. Both repos list Apache 2.0 and name Google's model as the base (`google/gemma-4-E4B-it`, `google/gemma-4-12B-it`), checked 2026-12-27.
+
+- E4B: `ggml-org/gemma-4-E4B-it-GGUF:Q4_0`, revision `8903cb408c7df39cde2ed15fac397e6d7be92951`
+- 12B: `ggml-org/gemma-4-12B-it-GGUF:Q4_0`, revision `501d13dba70e3c02b1b12c78fd9e6b08ad413960`
+
+The runner checks the revision and SHA-256 before each local run and stops on a mismatch.
+
+These are Q4_0 conversions, not Google's original weights, so results describe these files and not Gemma 4 in general. The repos carry no LICENSE file, so the Apache 2.0 text comes from Google's page and goes in `docs/licenses/`. The exception covers only these two files; the rest of D6 still applies.
+
+### D29 GEMMA BURSTS AND LIMITS
+
+Gemma's limits come from two no-change bursts of 68 probes x 20 repeats per size, in `mpt_gemma_burst.db`: runs 3 and 5 (E4B), runs 4 and 6 (12B). Runs 1 and 2 are the smoke test and are not used. Limits from the second burst raised no pass-rate, length or text alarm on the first.
+
+The rule is the same as for the API models (99.8th percentile, 1 false alarm in 500), but windows are drawn as 12 against 12 repeats from the pooled 40, so no scaling is needed.
+
+- **No length limit for E4B math and "all".** Some math probes flip between a bare number and a long worked answer, so the limits would be 173% and 89%. The text detector covers this.
+- **No latency limits yet.** Generation slowed by over 40% during the first burst, probably because a game was using the GPU, and one clean burst says nothing about variation between runs. The no-change control runs will supply that.
+- **E4B math passes only about 5%,** mostly because of answer format, so its pass rate can barely show a drop.
+- **Thinking off is a request, not a guarantee:** 2 of 2,720 E4B burst replies still contained reasoning.
+- Replies that loop to the token limit (8 of 2,720 for 12B) stay unscored.
