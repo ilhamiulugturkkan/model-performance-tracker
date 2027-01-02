@@ -153,3 +153,7 @@ The rule is the same as for the API models (99.8th percentile, 1 false alarm in 
 - **E4B math passes only about 5%,** mostly because of answer format, so its pass rate can barely show a drop.
 - **Thinking off is a request, not a guarantee:** 2 of 2,720 E4B burst replies still contained reasoning.
 - Replies that loop to the token limit (8 of 2,720 for 12B) stay unscored.
+
+### D30 VALIDATION WITHOUT GEMMA (2027-01-02, active)
+Gemma is not available in January, and I want to show results by 2027-01-15. Controlled changes run on Haiku and Luna through their APIs, 6 trials per case instead of 20 (2 for the switch to Sonnet), at most $10 per provider. The fingerprint classifier is deferred. Full rules: the 2027-01-02 addendum in `evaluation.md`.
+**Would change it:** the cost pilot showing these runs do not fit the provider limits or the schedule, before the first experiment run.

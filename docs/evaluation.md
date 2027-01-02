@@ -131,3 +131,38 @@ Measured on 20,000 no-change burst splits (10 + 10 repeats, seed 0) per model ×
 A single fixed number fails in both directions. In instructions, 5 points is well inside the noise (sd 3-5 points), so a naive monitor would raise a false alarm roughly every 4-14 checks. In the quiet categories it is almost silent, but it only reaches 80% power at about 6 points, where calibrated limits are mostly 2-4 (Haiku math is the exception: the two are similar). In the nine deterministic cells the naive rule is the only pass-rate rule that can alarm at all, so it is useful there, though only as far as burst noise (a lower bound) can be trusted.
 
 Caveats: splits use 10 repeats against 12 in production, which slightly overstates the rates; burst noise is a lower bound on real noise, so real naive false-alarm rates are probably higher.
+
+**2027-01-02: validation without Gemma.** Written before any controlled-change experiment ran. Self-hosted Gemma 4 is not available in January 2027. This supersedes the Gemma experiment rows in section 4 and "repeats per case: 20". Everything else in the 2026-12-28 addendum stays: tests, limits at 1 false alarm per 500 checks, T = the 4th run after the change, and the naive-baseline margin.
+
+*Cases.* Base models are Haiku and Luna, on the held-out probes.
+
+| Base | Case | Change |
+|---|---|---|
+| Haiku | switch | model becomes `claude-sonnet-5-5` |
+| Haiku | system prompt (strong) | add: "Explain your reasoning step by step before giving the final answer." |
+| Haiku | no-change control | none |
+| Luna | switch | model becomes `gpt-6-sol` |
+| Luna | temperature | 0 becomes 1.0 |
+| Luna | system prompt (strong) | add the same text as for Haiku |
+| Luna | system prompt (mild) | add: "Answer concisely." |
+| Luna | no-change control | none |
+
+Temperature is not tested on Claude: Haiku 5.5 and Sonnet 5.5 reject non-default values.
+
+*Trials.* 6 per case (was 20, cut to fit the budget), except the Haiku switch to Sonnet, which has 2 because Sonnet costs far more. The work is done in 6 blocks per base model. A block holds one reference set, one control set and one set per change case. A set is 4 runs of 3 repeats (1,152 calls). The order of sets inside a block is random. Every set in a block is compared with that block's reference set, so trials in one block are not independent of each other.
+
+*Split.* Block 1 is dev (harness checks only, since limits and settings are already fixed). Blocks 2-6 are test and are evaluated once. The two Sonnet sets go in test blocks. That gives 27 change trials and 10 control trials in test.
+
+*Budget.* At most $10 per provider for the bursts and blocks together. Anthropic's Sonnet sets run last; if the money left does not cover them, fewer are run and the write-up says so.
+
+*Speed.* Up to 5 calls at once, in the bursts and in the blocks. Production sends one call at a time, so latency from these runs is not compared with production latency.
+
+*Detection and delay.* After run k of a changed set (k = 1 to 4), the current window is the latest 4 runs: the first k changed runs plus the last 4 - k reference runs. A trial is detected if any check alarms by k = 4. Delay is the first such k. Reference runs used this way are also in the reference window, which can only make early detection harder.
+
+*Limits.* From a no-change burst of the 96 held-out probes x 20 repeats for Haiku and for Luna, collected before the blocks. Latency is reported separately and does not count towards the headline detection rate.
+
+*False alarms.* Reported from the control sets, per check and per comparison. 10 control trials are too few to confirm a rate of 1 in 500, and the write-up says so.
+
+*Gemma.* One extra case, model size switch (E4B against 12B), analysed from the held-out runs already collected. Temperature and system-prompt cases are dropped. The Gemma limits come from the same runs, so this is not an independent false-alarm test.
+
+*Classifier.* The fingerprint classifier (section 5) is deferred. Nothing about it is claimed.
