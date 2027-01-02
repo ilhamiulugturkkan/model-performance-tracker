@@ -111,8 +111,8 @@ def test_each_case_changes_one_thing_and_leaves_production_alone():
     assert case_config("luna", "reference") == case_config("luna", "control") == base
     hot = case_config("luna", "temperature")
     assert hot["settings"] == {**base["settings"], "temperature": 1.0}
-    strong = case_config("luna", "system_strong")
-    assert strong["settings"] == {**base["settings"], "system": harness.STRONG_PROMPT}
+    tutor = case_config("luna", "system_tutor")
+    assert tutor["settings"] == {**base["settings"], "system": harness.TUTOR_PROMPT}
     assert case_config("luna", "switch") == MODELS["sol"]
     assert case_config("haiku", "switch") == MODELS["sonnet"]
     assert MODELS == before
@@ -295,6 +295,14 @@ def test_a_plan_changed_midway_is_refused(conn, probes, monkeypatch):
     monkeypatch.setattr(harness, "build_plan", lambda base: plan)
     with pytest.raises(SystemExit, match="plan changed"):
         run_blocks(conn, "luna", probes, client=None, caller=Caller())
+
+
+def test_a_prompt_reworded_midway_is_refused(conn, probes, monkeypatch):
+    run_dry(conn, "luna", probes, client=None, caller=Caller())
+    reworded = {**CASES["luna"], "system_mild": {"settings": {"system": "Be brief."}}}
+    monkeypatch.setitem(CASES, "luna", reworded)
+    with pytest.raises(SystemExit, match="plan changed"):
+        run_dry(conn, "luna", probes, client=None, caller=Caller())
 
 
 @pytest.mark.parametrize(

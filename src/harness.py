@@ -9,7 +9,7 @@
     python -m src.harness score  --base haiku     # free: score the replies (needs Docker for coding)
     python -m src.harness export --base haiku     # free: the ground-truth log as a file for git
 
-The rules are fixed in docs/evaluation.md (addendum of 2027-01-02). Words used here:
+The rules are fixed in docs/evaluation.md (the two addenda of 2027-01-02). Words used here:
     run    3 repeats of every held-out probe, like one scheduled run
     set    4 runs under one condition, like one detector window
     block  a reference set, a control set and a set per change case, in random order
@@ -53,6 +53,8 @@ CAP_USD = 10.0  # per provider, bursts and dry runs included
 
 STRONG_PROMPT = "Explain your reasoning step by step before giving the final answer."
 MILD_PROMPT = "Answer concisely."
+# Luna hardly reacts to STRONG_PROMPT (pilot in the second addendum of 2027-01-02).
+TUTOR_PROMPT = "You are a friendly tutor. End each answer with a short encouragement."
 
 # What each case does to the base model: {"model": another key of MODELS} and/or {"settings": {...}}.
 CASES = {
@@ -66,7 +68,7 @@ CASES = {
         "reference": {},
         "control": {},
         "temperature": {"settings": {"temperature": 1.0}},
-        "system_strong": {"settings": {"system": STRONG_PROMPT}},
+        "system_tutor": {"settings": {"system": TUTOR_PROMPT}},
         "system_mild": {"settings": {"system": MILD_PROMPT}},
         "switch": {"model": "sol"},
     },
@@ -187,11 +189,13 @@ def log_run(conn, base, phase, planned, run_no, repeats, n_probes):
     """Return the run id for this run. The truth is written here, before any call is made."""
     case = planned["case"]
     row = conn.execute(
-        "SELECT run_id, case_name, block, repeats, probes FROM ground_truth "
+        "SELECT run_id, case_name, block, repeats, probes, sent_model, parameters FROM ground_truth "
         "WHERE phase = ? AND set_no = ? AND run_no = ?",
         (phase, planned["set_no"], run_no),
     ).fetchone()
-    expected = (case, planned["block"], repeats, n_probes)
+    config = case_config(base, case)
+    parameters = json.dumps(parameters_record(config))
+    expected = (case, planned["block"], repeats, n_probes, config["model"], parameters)
     if row:
         if row[1:] != expected:
             raise SystemExit(
@@ -199,7 +203,6 @@ def log_run(conn, base, phase, planned, run_no, repeats, n_probes):
                 f"says {expected}. The plan changed after the experiment began: undo that change."
             )
         return row[0]
-    config = case_config(base, case)
     # Neutral on purpose: what was changed is only in ground_truth.
     run_id = start_run(
         conn,
@@ -210,7 +213,7 @@ def log_run(conn, base, phase, planned, run_no, repeats, n_probes):
         "INSERT INTO ground_truth VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (run_id, phase, planned["set_no"], run_no, planned["block"], planned["split"], case,
          json.dumps(CASES[base][case]), MODELS[base]["model"], config["model"],
-         json.dumps(parameters_record(config)), repeats, n_probes, utc_now()),
+         parameters, repeats, n_probes, utc_now()),
     )  # fmt: skip
     conn.commit()
     return run_id
