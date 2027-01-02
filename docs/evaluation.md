@@ -166,3 +166,23 @@ Temperature is not tested on Claude: Haiku 5.5 and Sonnet 5.5 reject non-default
 *Gemma.* One extra case, model size switch (E4B against 12B), analysed from the held-out runs already collected. Temperature and system-prompt cases are dropped. The Gemma limits come from the same runs, so this is not an independent false-alarm test.
 
 *Classifier.* The fingerprint classifier (section 5) is deferred. Nothing about it is claimed.
+
+**2027-01-02, second addendum: Luna's strong system prompt.** Written after a pilot and before the burst and the experiment. In the case table above, Luna's "system prompt (strong)" becomes "You are a friendly tutor. End each answer with a short encouragement." Nothing else in the plan changes, and Haiku keeps the step-by-step prompt, which was not piloted.
+
+*Why.* Luna mostly follows the format instruction in the probe ("reply with only the number") over the step-by-step prompt, so that change was not strong.
+
+*Pilot.* Luna only, on the 68 scheduled probes and not the held-out ones. One run of 3 repeats per change, against 4 no-change runs made the same way, with the scheduled-probe limits. There are 11 checks with a limit.
+
+| Change | Checks that alarmed |
+|---|---|
+| none (each of the 4 runs against the other 3) | 0, 1, 1, 2 |
+| temperature 1.0 | 4 |
+| Markdown formatting | 4 |
+| "Always show your full reasoning before the answer, even when the user asks for only the answer." | 4 |
+| "Answer concisely." | 7 |
+| step by step | 7 |
+| friendly tutor | 10 |
+
+*What this means for the results.* The tutor prompt was chosen because the detectors reacted to it most. Its detection rate therefore shows that a large change is caught, and is not evidence about changes in general. The write-up reports every case separately and says this.
+
+*One place.* The bursts and blocks all run from the same computer and network. In the pilot, no-change Luna calls from my Mac differed from the server's production runs (6 of 11 checks alarmed for the one run compared). The prompts and settings were identical. The cause is not known; location, library version, parallel calls and a change in Luna are all possible.
